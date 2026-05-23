@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Daily Reminders For You</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@200;300;400&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #1a1410;
+  font-family: 'Jost', sans-serif;
+  font-weight: 300;
+  user-select: none;
+}
+
+/* ── BACKGROUND ── */
+.bg {
+  position: fixed; inset: 0;
+  background: #1a1410;
+  z-index: 0;
+}
+.bg::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 20%, rgba(201,164,138,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 85% 80%, rgba(140,111,94,0.07) 0%, transparent 55%);
+}
+
+/* ── BOOK WRAP ── */
+#bookWrap {
+  position: fixed; inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  padding: 32px 16px 80px;
+}
+
+/* ── OPEN BOOK ── */
+.book {
+  display: flex;
+  width: min(98vw, 1100px);
+  height: min(calc(100vh - 112px), 700px);
+  position: relative;
+}
+
+/* spine shadow in the middle */
+.book::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 5%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 90%;
+  background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.5) 20%, rgba(0,0,0,0.6) 50%, rgba(0,0,0,0.5) 80%, transparent);
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* ── PAGES ── */
+.page-left, .page-right {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: clamp(28px, 4vw, 56px) clamp(24px, 3.5vw, 52px) clamp(24px, 3vw, 44px);
+}
+
+.page-left {
+  border-radius: 6px 0 0 6px;
+  box-shadow: -4px 0 24px rgba(0,0,0,0.5), inset -6px 0 18px rgba(0,0,0,0.15);
+}
+
+.page-right {
+  border-radius: 0 6px 6px 0;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.5), inset 6px 0 18px rgba(0,0,0,0.12);
+}
+
+/* BEIGE theme */
+.theme-beige {
+  background: #f5ece0;
+  color: #3d2e25;
+}
+.theme-beige .pg-label   { color: #b09080; }
+.theme-beige .pg-title   { color: #2e1f14; border-color: #d4b89a; }
+.theme-beige .pg-quote   { color: #8c6050; border-color: #d4b89a; }
+.theme-beige .sec-label  { color: #b87a5a; }
+.theme-beige .pg-body    { color: #4a3525; }
+.theme-beige .pg-tip     { color: #7a5a48; }
+.theme-beige .act-li     { color: #5a4030; }
+.theme-beige .act-li::before { color: #c9a48a; }
+.theme-beige .pg-foot    { color: #c9a48a; border-color: #d4b89a; }
+.theme-beige .pg-num     { color: #c9a48a; }
+.theme-beige .divider    { background: #d4b89a; }
+.theme-beige .corner-orn { color: rgba(185,140,110,0.25); }
+
+/* BLACK theme */
+.theme-black {
+  background: #151210;
+  color: #e8d8c8;
+}
+.theme-black .pg-label   { color: #6a5545; }
+.theme-black .pg-title   { color: #f0e0cc; border-color: #3a2a20; }
+.theme-black .pg-quote   { color: #c9a070; border-color: #3a2a20; }
+.theme-black .sec-label  { color: #a07050; }
+.theme-black .pg-body    { color: #c8b8a8; }
+.theme-black .pg-tip     { color: #a09080; }
+.theme-black .act-li     { color: #b0a090; }
+.theme-black .act-li::before { color: #6a4a38; }
+.theme-black .pg-foot    { color: #6a4a38; border-color: #2a1e18; }
+.theme-black .pg-num     { color: #5a3a28; }
+.theme-black .divider    { background: #2e2018; }
+.theme-black .corner-orn { color: rgba(120,80,50,0.2); }
+
+/* ── TYPOGRAPHY ── */
+.pg-label {
+  font-size: clamp(8px, 0.85vw, 10px);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.pg-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(20px, 2.8vw, 36px);
+  font-weight: 300;
+  line-height: 1.15;
+  padding-bottom: 16px;
+  border-bottom: 1px solid;
+  margin-bottom: 16px;
+}
+
+.pg-quote {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(12px, 1.4vw, 16px);
+  line-height: 1.65;
+  padding-left: 16px;
+  border-left: 2px solid;
+  margin-bottom: 16px;
+}
+
+.sec-label {
+  font-size: clamp(7px, 0.75vw, 9px);
+  letter-spacing: 3.5px;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+  margin-top: 14px;
+}
+
+.pg-body {
+  font-size: clamp(11px, 1.15vw, 14px);
+  line-height: 1.8;
+}
+
+.pg-tip {
+  font-style: italic;
+  font-size: clamp(11px, 1.1vw, 13.5px);
+  line-height: 1.75;
+}
+
+.act-list {
+  list-style: none;
+  margin-top: 2px;
+}
+
+.act-li {
+  font-size: clamp(10.5px, 1.05vw, 13px);
+  line-height: 1.7;
+  padding-left: 18px;
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.act-li::before {
+  content: '—';
+  position: absolute; left: 0;
+}
+
+.pg-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(11px, 1.1vw, 13px);
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.pg-num {
+  position: absolute;
+  bottom: clamp(12px, 2vw, 20px);
+  font-size: clamp(8px, 0.8vw, 10px);
+  letter-spacing: 3px;
+  font-weight: 200;
+}
+
+.pg-num-left  { left: clamp(24px, 3.5vw, 52px); }
+.pg-num-right { right: clamp(24px, 3.5vw, 52px); }
+
+.corner-orn {
+  position: absolute;
+  font-size: clamp(28px, 3.5vw, 48px);
+  line-height: 1;
+  pointer-events: none;
+  font-family: 'Cormorant Garamond', serif;
+}
+.corner-tl { top: 14px; left: 18px; }
+.corner-tr { top: 14px; right: 18px; }
+.corner-bl { bottom: 30px; left: 18px; }
+.corner-br { bottom: 30px; right: 18px; }
+
+.divider {
+  height: 1px;
+  width: 40px;
+  margin: 16px 0;
+}
+
+/* SPECIAL PAGE TYPES */
+/* Cover left — decorative */
+.cover-left {
+  justify-content: flex-end;
+  align-items: flex-start;
+}
+.cover-left-inner {
+  width: 100%;
+}
+.cover-orn {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(80px, 12vw, 160px);
+  font-weight: 300;
+  line-height: 0.85;
+  opacity: 0.07;
+  letter-spacing: -4px;
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  right: 20px;
+  pointer-events: none;
+}
+.cover-eyebrow {
+  font-size: clamp(8px, 0.8vw, 10px);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.cover-big {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(36px, 5.5vw, 72px);
+  font-weight: 300;
+  line-height: 1.0;
+  margin-bottom: 12px;
+}
+.cover-sub {
+  font-size: clamp(9px, 0.9vw, 11px);
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+.cover-tag {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(13px, 1.4vw, 17px);
+  line-height: 1.7;
+  max-width: 280px;
+  margin-bottom: 10px;
+}
+.cover-tag2 {
+  font-size: clamp(9px, 0.85vw, 11px);
+  letter-spacing: 3px;
+}
+
+/* prose page */
+.prose-content {
+  font-size: clamp(11px, 1.15vw, 14px);
+  line-height: 1.9;
+  flex: 1;
+}
+.prose-content p { margin-bottom: 14px; }
+.prose-content strong { font-weight: 400; }
+.prose-content em {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.05em;
+}
+.prose-num-list { list-style: none; }
+.prose-num-li {
+  font-size: clamp(11px, 1.1vw, 13.5px);
+  line-height: 1.75;
+  margin-bottom: 12px;
+  padding-left: 22px;
+  position: relative;
+}
+.prose-num-li .num {
+  position: absolute; left: 0;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.1em;
+}
+
+/* end / final */
+.end-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+}
+.end-big {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(30px, 4.5vw, 56px);
+  font-weight: 300;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.end-sub {
+  font-size: clamp(8px, 0.8vw, 10px);
+  letter-spacing: 6px;
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+.end-body {
+  font-size: clamp(11px, 1.1vw, 13.5px);
+  line-height: 1.85;
+  max-width: 340px;
+  margin-bottom: 16px;
+}
+.end-sign {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: clamp(13px, 1.3vw, 16px);
+}
+.key-list { list-style: none; margin: 4px 0; }
+.key-li {
+  font-size: clamp(10.5px, 1.05vw, 13px);
+  line-height: 1.75;
+  padding-left: 18px;
+  position: relative;
+}
+.key-li::before { content: '✦'; position: absolute; left: 0; font-size: 0.6em; top: 4px; }
+
+/* ── PAGE TRANSITION ── */
+.book {
+  transition: opacity 0.08s ease;
+}
+.book.fade-out { opacity: 0; }
+.book.fade-in  { opacity: 1; }
+
+/* ── CONTROLS ── */
+#controls {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  z-index: 10;
+  background: linear-gradient(to top, rgba(20,16,12,0.92) 0%, transparent 100%);
+  padding: 0 20px;
+}
+
+.btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(201,164,138,0.25);
+  background: rgba(40,28,20,0.8);
+  color: #c9a48a;
+  font-size: 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(8px);
+  flex-shrink: 0;
+}
+.btn:hover:not(:disabled) {
+  background: rgba(201,164,138,0.15);
+  border-color: rgba(201,164,138,0.5);
+  transform: scale(1.08);
+}
+.btn:disabled { opacity: 0.2; cursor: default; }
+
+.counter {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: rgba(201,164,138,0.5);
+  min-width: 70px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.rand-btn {
+  font-family: 'Jost', sans-serif;
+  font-weight: 300;
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid rgba(201,164,138,0.2);
+  color: rgba(201,164,138,0.5);
+  padding: 7px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+.rand-btn:hover {
+  border-color: rgba(201,164,138,0.4);
+  color: rgba(201,164,138,0.8);
+}
+
+/* progress bar */
+.progress-bar {
+  position: fixed;
+  bottom: 0; left: 0;
+  height: 2px;
+  background: linear-gradient(to right, #c9a48a, #a07050);
+  transition: width 0.4s ease;
+  z-index: 11;
+  border-radius: 0 2px 2px 0;
+}
+
+/* hint */
+#hint {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: rgba(201,164,138,0.35);
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 1s ease;
+  text-align: center;
+  line-height: 2;
+}
+
+/* ── RESPONSIVE: mobile single-page ── */
+@media (max-width: 640px) {
+  .book {
+    width: 100vw;
+    height: calc(100vh - 100px);
+  }
+  .page-left { display: none; }
+  .page-right {
+    flex: 1;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .book::after { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div id="hint">← swipe or use arrows →</div>
+<div id="bookWrap">
+  <div class="book" id="book">
+    <div class="page-left" id="pageLeft"></div>
+    <div class="page-right" id="pageRight"></div>
+  </div>
+</div>
+<div class="progress-bar" id="progressBar"></div>
+<div id="controls">
+  <button class="btn" id="prevBtn" onclick="turn(-1)" disabled>&#8592;</button>
+  <span class="counter" id="counter">1</span>
+  <button class="btn" id="nextBtn" onclick="turn(1)">&#8594;</button>
+  <button class="rand-btn" onclick="randomDay()">random page</button>
+</div>
+
+<script>
+// ── SPREAD DATA: each spread = [leftPage, rightPage]
+// theme alternates: even spreads = beige/black, odd = black/beige
+
+const spreads = [
+  // 0: Cover
+  {
+    left: {
+      theme: 'beige',
+      render: () => `
+        <div class="corner-orn corner-tl theme-beige" style="color:rgba(185,140,110,0.12);font-size:clamp(60px,9vw,120px);">D</div>
+        <div class="cover-orn">Daily<br>Reminders</div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;">
+          <div class="cover-eyebrow pg-label">a soft little book</div>
+          <div class="cover-big pg-title" style="border:none;padding:0;margin-bottom:16px;">Daily<br>Reminders</div>
+          <div class="cover-sub pg-label" style="letter-spacing:6px;">F O R &nbsp; Y O U</div>
+          <div class="divider"></div>
+          <div class="cover-tag pg-tip">for every day of the month</div>
+          <div class="cover-tag2 pg-label" style="margin-top:8px;">open any page. let it guide you.</div>
+        </div>
+        <div class="pg-num pg-num-left">i</div>
+      `
+    },
+    right: {
+      theme: 'black',
+      render: () => `
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;text-align:right;">
+          <div class="pg-label" style="margin-bottom:20px;letter-spacing:6px;">✦ ✦ ✦</div>
+          <div style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(18px,2.5vw,30px);font-weight:300;line-height:1.6;color:#c9a070;max-width:280px;">
+            "You are not behind.<br>You are not broken.<br>You are a person doing<br>their honest best."
+          </div>
+          <div class="divider" style="margin-left:auto;margin-top:20px;"></div>
+          <div class="pg-label" style="margin-top:4px;">this book</div>
+        </div>
+        <div class="pg-num pg-num-right">ii</div>
+      `
+    }
+  },
+  // 1: A Note Before You Begin
+  {
+    left: {
+      theme: 'black',
+      render: () => `
+        <div class="pg-label">a note</div>
+        <div class="pg-title" style="font-size:clamp(18px,2.4vw,30px);">A Note Before<br>You Begin</div>
+        <div class="prose-content pg-body">
+          <p>This little book was made for you, for the days when you wake up and do not know how to feel, what to think, or where to start.</p>
+          <p>There is no right way to use it. You can read it from the beginning, or simply open to any page like a gentle fortune.</p>
+          <p>Whatever page you land on, that is the message you need today.</p>
+          <p>Each day has one reminder, one quote, one short reflection, a gentle tip, and a few simple things you can do. You do not have to do them all. Even reading the words is enough.</p>
+        </div>
+        <div class="pg-num pg-num-left">iii</div>
+      `
+    },
+    right: {
+      theme: 'beige',
+      render: () => `
+        <div class="pg-label">continued</div>
+        <div class="divider" style="margin-bottom:20px;"></div>
+        <div class="prose-content pg-body">
+          <p>This book is for you if you are feeling stressed or burned out, healing from something difficult, or simply needing to feel less alone today.</p>
+          <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(14px,1.6vw,19px);line-height:1.7;"><strong>You are not behind. You are not broken. You are a person doing their honest best.</strong></p>
+          <div class="divider" style="margin:20px 0;"></div>
+          <div class="pg-label" style="margin-bottom:14px;">with warmth, this book</div>
+        </div>
+        <div class="pg-num pg-num-right">iv</div>
+      `
+    }
+  },
+  // 2: How to Use
+  {
+    left: {
+      theme: 'beige',
+      render: () => `
+        <div class="pg-label">how to use</div>
+        <div class="pg-title">How to Use<br>This Book</div>
+        <ul class="prose-num-list prose-content pg-body">
+          <li class="prose-num-li"><span class="num">1.</span><strong>Read it daily.</strong> Each page is one day. Thirty-one reminders for one full month of gentle encouragement.</li>
+          <li class="prose-num-li"><span class="num">2.</span><strong>Open at random.</strong> Not sure what to do today? Close your eyes and open to any page. Trust that page.</li>
+          <li class="prose-num-li"><span class="num">3.</span><strong>Try what you can.</strong> Each day has a few small things you can do. Even just one is more than enough.</li>
+        </ul>
+        <div class="pg-num pg-num-left">v</div>
+      `
+    },
+    right: {
+      theme: 'black',
+      render: () => `
+        <div class="pg-label">continued</div>
+        <div class="divider" style="margin-bottom:20px;"></div>
+        <ul class="prose-num-list prose-content pg-body">
+          <li class="prose-num-li"><span class="num">4.</span><strong>Write in the margins.</strong> This book is yours. Write how you feel, what helped, what you noticed.</li>
+          <li class="prose-num-li"><span class="num">5.</span><strong>Come back anytime.</strong> You can restart the book each new month. Each read will feel a little different as you grow.</li>
+        </ul>
+        <div class="divider" style="margin:20px 0;"></div>
+        <div class="pg-tip" style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(13px,1.5vw,17px);">You do not have to have it all together. Just open the page. That is always enough.</div>
+        <div class="pg-num pg-num-right">vi</div>
+      `
+    }
+  }
+];
+
+// Generate day spreads (days 1-31)
+const days = [
+  { day:1, title:'You Are Enough', quote:'You do not have to be perfect to be worthy of good things.', reminder:'Today, remind yourself: you are already enough. You do not need to earn love or rest. Just being you is a gift to the world.', tip:'Say this out loud when you wake up: I am enough, just as I am today.', actions:['Take one slow, deep breath right now.','Do one small thing purely for yourself.','Let go of one expectation you placed on yourself today.'] },
+  { day:2, title:'Rest Is Not Laziness', quote:'Rest is how you come back stronger. It is not time wasted.', reminder:'You are allowed to stop. Your body and mind need rest to heal, grow, and feel alive again. Stillness is not emptiness.', tip:'If you feel guilty for resting, remind yourself: even flowers close at night.', actions:['Take a 10-minute break away from your screen.','Lie down and breathe slowly for 5 minutes.','Tell yourself: I deserve to rest.'] },
+  { day:3, title:'Small Steps Still Count', quote:'One small step today is still progress. You are moving forward.', reminder:'You do not need to do everything today. One tiny action is a win. Be proud of what you did, not what you did not finish.', tip:'Write down just ONE thing you want to do today. Only one.', actions:['Pick the smallest task on your list and do only that.','Celebrate finishing it, no matter how small it seems.','Release the rest of your list without guilt.'] },
+  { day:4, title:'Your Feelings Are Valid', quote:'Whatever you feel today, it is real. You are allowed to feel it.', reminder:'You do not need to explain why you feel sad, tired, or lost. Your feelings do not need a reason to be real. Let yourself feel them without judgment.', tip:'Put your hand on your chest. Feel your heartbeat. Say: I hear you. I am here.', actions:['Name one feeling you have right now, without judging it.','Write it down or say it quietly out loud.','Treat yourself the way you would treat a kind friend.'] },
+  { day:5, title:'Today Is a New Beginning', quote:'Every morning is a soft door, opening to a chance to begin again.', reminder:'Yesterday does not define today. No matter what happened before, this morning gives you a clean and gentle start. You are allowed to begin again.', tip:'Make your bed or wash your face. Small rituals tell your mind: today is new.', actions:['Let go of yesterday just for this morning.','Choose one word to guide your day: calm, brave, or gentle.','Smile at yourself in the mirror, even if it feels strange.'] },
+  { day:6, title:'You Are Not Alone', quote:'Even in your quietest moment, you are held by more love than you know.', reminder:'You may feel alone sometimes. But someone in this world has felt exactly what you feel. You are never as alone as the silence tells you.', tip:'Reach out to one person today, even with a simple message.', actions:['Text or call one person you trust.','Allow yourself to ask for help if you need it.','Remember: asking for help is brave, not weak.'] },
+  { day:7, title:'Be Gentle With Yourself', quote:'You are learning, growing, and healing. Be patient with the process.', reminder:'You would never speak to a friend the way you sometimes speak to yourself. Today, choose kinder words. Treat yourself with the same softness you give to others.', tip:'When you notice a harsh thought about yourself, pause. Say the kind version instead.', actions:['Replace one self-critical thought with a gentler one.','Do one nurturing thing: a warm drink, a walk, or quiet music.','Forgive yourself for one mistake from this week.'] },
+  { day:8, title:'Breathe. You Are Okay.', quote:'Your breath is always with you. Come back to it whenever the world feels too big.', reminder:'When everything feels heavy, your breath is a soft anchor. Breathing slowly tells your body: you are safe right now.', tip:'Breathe in for 4 counts, hold for 4, breathe out for 6. Do this three times.', actions:['Do 3 slow, deep breaths right now, with your eyes closed.','When stress rises today, pause and breathe before you react.','Remind yourself: this feeling will pass.'] },
+  { day:9, title:'You Have Survived Hard Days', quote:'Look back. You have made it through every difficult day so far.', reminder:'On days that feel impossible, look at your history. You have survived sadness, fear, and confusion. You are still here. That is courage.', tip:'Write three hard things you have already survived. You did it. You can do this too.', actions:['List 3 hard moments you have already gotten through.','Say: I have faced hard things before. I will face this too.','Allow yourself to feel proud of your quiet strength.'] },
+  { day:10, title:'It Is Okay Not to Know', quote:'Not knowing is not failure. It is simply part of being human.', reminder:'You do not need to have everything figured out. Sitting with uncertainty is one of the bravest things a person can do.', tip:'When confusion feels heavy, write: I do not know yet, and that is okay.', actions:['Let go of one question you cannot answer today.','Trust that clarity will come when you are ready.','Be curious about what comes next, instead of afraid.'] },
+  { day:11, title:'Your Pace Is Perfect', quote:'You are not behind. You are exactly where you need to be.', reminder:"Someone else's timeline is not your timeline. You are not in a race. The right things will come to you at the right time, in your own way.", tip:"Stop comparing your chapter 3 to someone else's chapter 20.", actions:['Notice one place you compared yourself to someone else today.','Replace it with: My path is my own.','Focus on one thing you are doing well right now.'] },
+  { day:12, title:'Joy Can Be Simple', quote:'Happiness does not have to be grand. It can be a warm cup, a quiet morning, a song you love.', reminder:'You do not need a big reason to feel joy. It lives in small moments. A beam of light through a window. The smell of rain. Notice the small joys today.', tip:'Keep a list of tiny things that make you smile. Add one to it today.', actions:['Find one small beautiful thing today and really, fully notice it.','Let yourself enjoy it without rushing past it.','Write it down so you can remember it later.'] },
+  { day:13, title:'Release What You Cannot Control', quote:'You cannot control everything. But you can choose how gently you carry what you feel.', reminder:'There are things outside your hands. People, outcomes, the future. Come back to what you can do, what you can choose, right here, right now.', tip:'Write two columns: What I can control and What I cannot. Focus on the first.', actions:['Name one thing you are trying to control but cannot.','Practice releasing it, even just for today.','Redirect your energy to one thing you do have power over.'] },
+  { day:14, title:'You Are Healing', quote:'Healing is not linear. Some days are steps forward, some feel like steps back. All of it is healing.', reminder:'Healing takes time. Some days you will feel better. Some days you will not. Both are part of the same journey. Be proud of every tiny step.', tip:'Do not measure healing by how far you have come. Measure it by the fact that you are still trying.', actions:['Acknowledge one way you have grown or changed in the past year.','Give yourself credit for showing up today, even if it was hard.','Be patient with the process. It is working, even when you cannot see it.'] },
+  { day:15, title:'You Deserve Kindness', quote:'Give yourself the same kindness you would give a hurting friend.', reminder:'You are quick to be kind to others. Now turn that kindness around. You deserve gentleness, patience, and grace, especially from yourself.', tip:'When you make a mistake today, say: It is okay. I am learning.', actions:['Do one kind thing for yourself today, without conditions.','Forgive yourself for something you have been holding onto.','Talk to yourself like someone you truly love.'] },
+  { day:16, title:'Your Story Continues', quote:'This is not the end of your story. This is just a hard chapter.', reminder:'Hard times do not define you. They are only part of your story, not the whole of it. You still have pages to write, and they can be full of light.', tip:'Picture your future self, calm, healed, at peace. Write that person a short letter.', actions:['Write one sentence about who you are becoming.','Trust that you are moving toward that version of yourself.','Remember: hard chapters make the most meaningful stories.'] },
+  { day:17, title:'Care for Your Body', quote:'Your body carries you through everything. Be grateful for it. Be kind to it.', reminder:'You do not need a perfect body to deserve love and care. Your body works hard for you every day. Thank it. Nourish it. Listen to it.', tip:'Drink a full glass of water. Stretch for 2 minutes. Your body will quietly say thank you.', actions:['Drink a full glass of water right now.','Move your body gently: a stretch, a short walk, or a slow dance alone.','Sleep at a kind hour tonight. Your body is asking for it.'] },
+  { day:18, title:'Ask for Help', quote:'Asking for help is not weakness. It is wisdom and courage.', reminder:'You do not have to carry everything alone. People who love you want to help. Asking for support is not a burden. It is a bridge.', tip:'Think of one person you trust. What is one thing you could ask them today?', actions:['Reach out to someone who makes you feel safe.','Ask for what you need, even in a small or simple way.','Say: I need a little help today. That is always enough.'] },
+  { day:19, title:'Slow Down', quote:'You do not have to rush. The world can wait while you breathe.', reminder:'Rushing through life means missing the gentle moments in between. Today, give yourself permission to slow down, to notice, to simply be present.', tip:'Eat one meal slowly today. No phone. Just taste, warmth, and stillness.', actions:['Do one thing more slowly than you usually do.','Notice how it feels to stop rushing for a moment.','Say to yourself: I have time. I am okay.'] },
+  { day:20, title:'You Have Good in You', quote:'There is goodness inside you that the world still needs.', reminder:'The way you care, the way you try, the way you keep going, that is goodness. The world is genuinely better because you are in it.', tip:'Name one thing you did this week that came from a good place inside you.', actions:['Write 3 things you like about who you are as a person.','Share one small act of kindness with someone today.','Receive a compliment without brushing it away.'] },
+  { day:21, title:'Peace Is Here, In Small Doses', quote:'You do not need a perfect life to feel peace. You just need one peaceful moment.', reminder:"Peace is not a destination. It is a feeling you can find in small moments: a quiet walk, a warm blanket, a gentle song. Look for peace in today's tiny spaces.", tip:'Create one peaceful moment today. Even 5 minutes of stillness counts deeply.', actions:['Find a quiet spot and sit in it for 5 minutes, doing nothing.','Let your mind rest without needing to fix anything.','Let peace be small and simple. That is enough.'] },
+  { day:22, title:'Mistakes Do Not Define You', quote:'You are more than your worst moment. Always.', reminder:'Mistakes are part of being human. They do not erase the good in you. They do not define your worth. Learn from them gently, then let them go.', tip:'Write the mistake. Below it, write what it taught you. Then close the page.', actions:['Forgive yourself for one recent mistake, right now.','Ask yourself: What did I learn? How can I grow from this?','Move forward without carrying the weight of self-blame.'] },
+  { day:23, title:'Gratitude Opens Doors', quote:'When you notice what you have, what you have begins to feel like more.', reminder:'Gratitude does not mean ignoring your pain. It means choosing, even for a moment, to notice what is still good. Even in hard seasons, small things are worth holding.', tip:'Name 3 things you are grateful for right now, even the smallest ones.', actions:['Write 3 things you are grateful for today.','Say thank you to someone who helped you recently.','Hold one good thing in your mind before you sleep tonight.'] },
+  { day:24, title:'You Are Allowed to Change', quote:'Growth means you are not the same person you were. That is beautiful.', reminder:'You are allowed to change your mind, your path, your choices. Growth is not a betrayal of who you were. It is becoming more of who you truly are.', tip:'Name one way you have grown or changed this year. Be proud of it.', actions:['Let go of one old belief that no longer serves you.','Name one new thing you now believe about yourself.','Celebrate honestly how far you have already come.'] },
+  { day:25, title:'You Are Worthy of Love', quote:'You do not have to earn love. You were born worthy of it.', reminder:'Love is not something you have to perform for or be perfect to receive. You are worthy of love simply because you exist. Believe that today, even just a little.', tip:'Place your hand on your heart. Say slowly: I am worthy of love.', actions:['Do one loving thing for yourself today, without conditions.','Let someone care for you without pushing them away.','Receive love gently, and let it land softly in your chest.'] },
+  { day:26, title:'It Is Okay to Feel Lost', quote:'Being lost sometimes means you are still searching. That is not giving up.', reminder:'Feeling lost is not failure. It is part of the honest human journey. Even the most sure-footed people have days of confusion. You are not broken. You are finding your way.', tip:'Instead of asking where am I going, ask what do I need right now.', actions:['Sit with the feeling of not knowing, just for a moment.','Name one small thing that feels right or good today.','Trust quietly that clarity will come when it is ready.'] },
+  { day:27, title:'You Are Doing Your Best', quote:'Your best looks different every day. And every version of it is enough.', reminder:"Your best today might be very different from your best last week. And that is okay. Doing your best with what you have, on the day you are having, is always enough.", tip:"Stop measuring today's best against a different day's best. They are not the same day.", actions:['Name one thing you did today that was your honest best.','Say to yourself: I did what I could today. That is enough.','Rest tonight without guilt. You earned it.'] },
+  { day:28, title:'Hope Is Still Here', quote:'Even on grey days, hope is a quiet light that does not go out.', reminder:'Hope does not have to be big or loud. It can be soft and small: a belief that tomorrow might feel a little better, that things can change, that you are not stuck forever.', tip:'Think of one thing you are looking forward to, no matter how small or far away.', actions:['Write one thing you are hoping for.','Let yourself believe, just for today, that it is possible.','Hold onto that small, quiet light.'] },
+  { day:29, title:'You Matter', quote:'Your presence in this world is meaningful. Do not forget that.', reminder:"You may feel invisible sometimes. But your kindness, your laugh, your voice, your way of seeing the world: they matter. Someone's life is better because you are in it.", tip:'Think of one person whose life you have touched in any small way.', actions:['Remind yourself out loud: I matter.','Reach out to someone who matters to you.','Let yourself be seen today, even in a small and gentle way.'] },
+  { day:30, title:'Choose Yourself Today', quote:'Choosing yourself is not selfish. It is how you fill your cup so you can give to others.', reminder:'You spend so much time caring for everyone else. Today, choose you. Put your needs first, even in one small way. You cannot pour from an empty cup.', tip:'Ask yourself honestly: What do I need today? Then give it to yourself.', actions:['Do one thing today that is purely, only for you.','Say no to one thing that quietly drains you.','Honor what your body and heart are asking for right now.'] },
+  { day:31, title:'You Made It Through', quote:'Thirty-one days. Thirty-one gentle steps. Look at how far you have come.', reminder:'You showed up for yourself this month. Even on the hard days, even when it was quiet and small, you kept going. That matters more than you know.', tip:'Look back at Day 1. Feel the distance between then and now. You have grown.', actions:['Write what this month taught you about yourself.','Give yourself one real, honest compliment.','Plan one kind thing for yourself in the coming month.'] },
+];
+
+function daySpread(d, spreadIndex) {
+  // Alternating: even spreadIndex = left beige, right black. odd = left black, right beige
+  const leftTheme  = spreadIndex % 2 === 0 ? 'beige' : 'black';
+  const rightTheme = spreadIndex % 2 === 0 ? 'black' : 'beige';
+
+  const renderDay = (theme, d) => {
+    const actions = d.actions.map(a => `<li class="act-li">${a}</li>`).join('');
+    return `
+      <div class="pg-label">Day ${d.day}</div>
+      <div class="pg-title">${d.title}</div>
+      <div class="pg-quote">${d.quote}</div>
+      <div class="sec-label">Today's Reminder</div>
+      <div class="pg-body">${d.reminder}</div>
+      <div class="sec-label">Gentle Tip</div>
+      <div class="pg-tip">${d.tip}</div>
+      <div class="sec-label">What You Can Do</div>
+      <ul class="act-list">${actions}</ul>
+      <div class="pg-foot">you are doing beautifully.</div>
+      <div class="pg-num ${theme === 'beige' ? 'pg-num-left' : 'pg-num-right'}">${d.day}</div>
+    `;
+  };
+
+  return {
+    left:  { theme: leftTheme,  render: () => renderDay(leftTheme, d) },
+    right: { theme: rightTheme, render: () => renderDay(rightTheme, d) }
+  };
+}
+
+// Build all spreads
+days.forEach((d, i) => spreads.push(daySpread(d, i + 3)));
+
+// Final spread — You Made It
+spreads.push({
+  left: {
+    theme: 'beige',
+    render: () => `
+      <div class="end-center">
+        <div class="pg-label">the end</div>
+        <div class="end-big pg-title" style="border:none;padding:0;">You<br>Made It</div>
+        <div class="divider" style="margin:16px 0;"></div>
+        <div class="end-body pg-body">You reached the end of this little book. But the reminders do not end here. They live inside you now.</div>
+        <div class="end-body pg-body">Every time you chose to read a page instead of giving up on the day — that was real and beautiful growth.</div>
+        <div class="end-sign pg-tip">Come back whenever you need it.</div>
+      </div>
+      <div class="pg-num pg-num-left">32</div>
+    `
+  },
+  right: {
+    theme: 'black',
+    render: () => `
+      <div class="pg-label" style="margin-bottom:16px;">Key Takeaways</div>
+      <ul class="key-list pg-body" style="flex:1;">
+        <li class="key-li" style="margin-bottom:10px;">You are enough, always, on every kind of day.</li>
+        <li class="key-li" style="margin-bottom:10px;">Rest and slowness are not weaknesses. They are wisdom.</li>
+        <li class="key-li" style="margin-bottom:10px;">Small steps are still steps. Keep moving gently forward.</li>
+        <li class="key-li" style="margin-bottom:10px;">Your feelings are real and they deserve their own space.</li>
+        <li class="key-li" style="margin-bottom:10px;">You do not have to face anything alone.</li>
+        <li class="key-li" style="margin-bottom:10px;">Healing is not linear, and that is completely okay.</li>
+        <li class="key-li" style="margin-bottom:10px;">You are worthy of love, kindness, and peace.</li>
+        <li class="key-li">This is not the end of your story. Keep writing it.</li>
+      </ul>
+      <div class="pg-num pg-num-right">33</div>
+    `
+  }
+});
+
+// Back cover spread
+spreads.push({
+  left: {
+    theme: 'black',
+    render: () => `
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:clamp(22px,3.5vw,44px);font-weight:300;color:#f0e0cc;margin-bottom:8px;">You are okay.</div>
+        <div class="divider" style="margin:16px auto;width:36px;"></div>
+        <div class="pg-label" style="letter-spacing:6px;margin-bottom:20px;">Y O U &nbsp; A R E &nbsp; L O V E D</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(12px,1.3vw,15px);color:#6a5545;line-height:1.9;">Daily Reminders For You<br>a soft book for tender days.</div>
+      </div>
+    `
+  },
+  right: {
+    theme: 'beige',
+    render: () => `
+      <div class="corner-orn corner-tl">✦</div>
+      <div class="corner-orn corner-br">✦</div>
+      <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+        <div class="pg-label" style="margin-bottom:20px;">✦ ✦ ✦</div>
+        <div style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:clamp(14px,1.8vw,22px);line-height:1.75;color:#8c6050;max-width:260px;">"The reminders do not end here. They live inside you now."</div>
+      </div>
+    `
+  }
+});
+
+// ── RENDER ENGINE ──
+const total = spreads.length;
+let current = 0;
+let animating = false;
+
+function applyTheme(el, theme) {
+  el.classList.remove('theme-beige','theme-black');
+  el.classList.add('theme-' + theme);
+}
+
+function renderSpread(index) {
+  const s = spreads[index];
+  const L = document.getElementById('pageLeft');
+  const R = document.getElementById('pageRight');
+  applyTheme(L, s.left.theme);
+  applyTheme(R, s.right.theme);
+  L.innerHTML = s.left.render();
+  R.innerHTML = s.right.render();
+}
+
+function turn(dir) {
+  const target = current + dir;
+  if (animating || target < 0 || target >= total) return;
+  animating = true;
+  const book = document.getElementById('book');
+  book.classList.add('fade-out');
+  setTimeout(() => {
+    current = target;
+    renderSpread(current);
+    updateUI();
+    book.classList.remove('fade-out');
+    book.classList.add('fade-in');
+    setTimeout(() => { book.classList.remove('fade-in'); animating = false; }, 120);
+  }, 90);
+}
+
+function randomDay() {
+  // day spreads start at index 3, 31 days = indices 3..33
+  const target = 3 + Math.floor(Math.random() * 31);
+  if (animating || target === current) return;
+  animating = true;
+  const book = document.getElementById('book');
+  book.classList.add('fade-out');
+  setTimeout(() => {
+    current = target;
+    renderSpread(current);
+    updateUI();
+    book.classList.remove('fade-out');
+    animating = false;
+  }, 90);
+}
+
+function updateUI() {
+  document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === total - 1;
+  const pct = total > 1 ? (current / (total - 1)) * 100 : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+// keyboard
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') turn(1);
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   turn(-1);
+});
+
+// touch swipe
+let tx = null;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  if (tx === null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 44) turn(dx < 0 ? 1 : -1);
+  tx = null;
+});
+
+// hide hint after first interaction
+let hintHidden = false;
+function hideHint() {
+  if (!hintHidden) {
+    hintHidden = true;
+    document.getElementById('hint').style.opacity = '0';
+  }
+}
+document.addEventListener('click', hideHint);
+document.addEventListener('keydown', hideHint);
+document.addEventListener('touchend', hideHint);
+
+// init
+renderSpread(0);
+updateUI();
+</script>
+</body>
+</html>
